@@ -19,6 +19,7 @@ interface PostStoreType {
   setPostIndex: (bid: string) => void;
   setLikeNumChange: (blog: PostDetailInfo, type: number) => void;
   setCollectNumChange: (blog: PostDetailInfo, type: number) => void;
+  removePost: (id: string) => void;
   setImgUrl: (url: string[]) => void;
   setPoststudentId: (id: string) => void;
   setCommentNumChange: (blog: PostDetailInfo) => void;
@@ -98,6 +99,15 @@ const usePostStore = create<PostStoreType>((set, get) => ({
     set(() => ({
       PostList: updatedPostList,
       selectPostList: updatedSelectList,
+      postUpdates,
+    }));
+  },
+  removePost: (id) => {
+    const postUpdates = { ...get().postUpdates };
+    delete postUpdates[id];
+    set((state) => ({
+      PostList: state.PostList.filter((b) => String(b.id) !== String(id)),
+      selectPostList: state.selectPostList.filter((b) => String(b.id) !== String(id)),
       postUpdates,
     }));
   },

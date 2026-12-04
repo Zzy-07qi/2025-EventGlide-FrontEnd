@@ -45,6 +45,7 @@ const Index = () => {
     backPage,
     selectCommentPost,
     setSelectCommentPost,
+    removePost,
   } = usePostStore((state) => state);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [replyId, setReplyId] = useState('');
@@ -335,6 +336,7 @@ const Index = () => {
   const handleDeletePost = async () => {
     try {
       await deletePost(Item.id);
+      removePost(Item.id);
       Message.success({ content: '删除成功', duration: 2000 });
       setShowDeleteConfirm(false);
       setShowEditSheet(false);
