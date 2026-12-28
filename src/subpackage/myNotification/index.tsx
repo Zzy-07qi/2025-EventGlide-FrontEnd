@@ -13,82 +13,100 @@ import useActivityStore from '@/store/ActivityStore';
 import usePostStore from '@/store/PostStore';
 import { getPostById } from '@/common/api/PostRequest';
 import { getActivityById } from '@/common/api/Activity';
+// 帖子被删除后的中性占位图，使用项目已有 info 图标
+import defaultPostPlaceholder from '@/common/svg/Post/info.svg';
 
 const LetterListItem: React.FC<LetterType> = memo(({ ...props }) => {
   const { setSelectedItem, setSelectComment } = useActivityStore();
-  const { setPostList, setPostIndex, setSelectCommentPost } = usePostStore();
+  const { setSelectPostList, setPostIndex, setSelectCommentPost } = usePostStore();
+
+  // 统一走详情跳转：待签署的邀请也直接进活动详情页，批准/拒绝按钮在详情页里
   const handleClick = async (props: LetterType) => {
     console.log(props);
+    // 目标帖子已被删除，禁止跳转
+    if (props.targetDeleted) return;
     try {
-      if (props.Subject === 'activity') {
-        const res = await getActivityById(props.TargetId);
-        console.log(res);
-        setSelectedItem(res.data);
-        navigateTo({ url: '/subpackage/actComment/index' });
-      } else if (props.Subject === 'post') {
-        const res = await getPostById(props.TargetId);
-        console.log(res);
-        const post = [] as any[];
-        post.push(res.data);
-        setPostList(post);
-        setPostIndex(res.data.id);
-        navigateTo({ url: '/subpackage/postDetail/index' });
-      } else if (props.Subject === 'comment' && props.RootID) {
-        if (props.RootType === 'activity') {
-          const res = await getActivityById(props.RootID);
+        if (props.Subject === 'activity') {
+          const res = await getActivityById(props.TargetId);
           console.log(res);
-          setSelectComment(props.TargetId);
           setSelectedItem(res.data);
           navigateTo({ url: '/subpackage/actComment/index' });
-        } else if (props.RootType === 'post') {
-          const res = await getPostById(props.RootID);
+        } else if (props.Subject === 'post') {
+          const res = await getPostById(props.TargetId);
           console.log(res);
-          setSelectCommentPost(props.TargetId);
           const post = [] as any[];
           post.push(res.data);
-          setPostList(post);
+          setSelectPostList(post);
           setPostIndex(res.data.id);
           navigateTo({ url: '/subpackage/postDetail/index' });
+        } else if (props.Subject === 'comment' && props.RootID) {
+          if (props.RootType === 'activity') {
+            const res = await getActivityById(props.RootID);
+            console.log(res);
+            setSelectComment(props.TargetId);
+            setSelectedItem(res.data);
+            navigateTo({ url: '/subpackage/actComment/index' });
+          } else if (props.RootType === 'post') {
+            const res = await getPostById(props.RootID);
+            console.log(res);
+            setSelectCommentPost(props.TargetId);
+            const post = [] as any[];
+            post.push(res.data);
+            setSelectPostList(post);
+            setPostIndex(res.data.id);
+            navigateTo({ url: '/subpackage/postDetail/index' });
+          }
         }
+      } catch (error) {
+        console.log(error);
       }
-    } catch (error) {
-      console.log(error);
-    }
   };
   return (
-    <View className="letter-list-item">
-      <Image
-        src={props.Userinfo.Avatar}
-        mode="aspectFill"
-        className="letter-list-item-avatar"
-        lazyLoad={true}
-        onClick={() => {
-          Taro.setStorageSync('targetUser', props.Userinfo.StudentID);
-          navigateTo({ url: '/subpackage/otherUser/index' });
-        }}
-      ></Image>
-      <View className="letter-list-item-content">
-        <View className="letter-list-item-content-username">{props.Userinfo.Username}</View>
-        <View className="letter-list-item-content-message">{props.Message}</View>
-        <View className="letter-list-item-content-message">{formatTime(props.PublishedAt)}</View>
+    <>
+      <View className="letter-list-item" onClick={() => handleClick(props)}>
+        <Image
+          src={props.Userinfo.Avatar}
+          mode="aspectFill"
+          className="letter-list-item-avatar"
+          lazyLoad={true}
+          onClick={(event) => {
+            event.stopPropagation();
+            Taro.setStorageSync('targetUser', props.Userinfo.StudentID);
+            navigateTo({ url: '/subpackage/otherUser/index' });
+          }}
+        ></Image>
+        <View className="letter-list-item-content">
+          <View className="letter-list-item-content-username">{props.Userinfo.Username}</View>
+          <View className="letter-list-item-content-message">{props.Message}</View>
+          <View className="letter-list-item-content-message">{formatTime(props.PublishedAt)}</View>
+        </View>
+        <Image
+          mode="aspectFill"
+          src={props.targetDeleted ? defaultPostPlaceholder : (props.FirstPic || props.Userinfo.Avatar)}
+          className="letter-list-item-decPic"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (!props.targetDeleted) handleClick(props);
+          }}
+        ></Image>
       </View>
-      <Image
-        mode="aspectFill"
-        src={props.FirstPic || props.Userinfo.Avatar}
-        className="letter-list-item-decPic"
-        onClick={() => handleClick(props)}
-      ></Image>
-    </View>
+    </>
   );
 });
 
 const Index = () => {
-  const [isActive, setIsActive] = useState(true);
-  const handleClick = (type: 'favor' | 'letter') => {
-    setIsActive(!isActive);
+  // const [isActive, setIsActive] = useState(true);
+  const [activeItem, setActiveItem] = useState<'invite' | 'favor' | 'letter'>('favor');
+  const handleClick = (type: 'invite' | 'favor' | 'letter') => {
+    if (activeItem === type) {
+      return;
+    }
+    setActiveItem(type);
+    // setIsActive(!isActive);
     setShowPage(type);
   };
-  const [showPage, setShowPage] = useState<'favor' | 'letter'>('favor');
+  const [showPage, setShowPage] = useState<'invite' | 'favor' | 'letter'>('favor');
+  const [invite, setInvite] = useState<LetterType[]>([]);
   const [favor, setFavor] = useState<LetterType[]>([]);
   const [letter, setLetter] = useState<LetterType[]>([]);
   const [notice, setNotice] = useState(false);
@@ -97,17 +115,27 @@ const Index = () => {
     try {
       const res: any = await get<GetNotificationListReponse>('/feed/list');
       console.log('通知列表', res.data);
+      const invitations: any = await get<GetNotificationListReponse>('/feed/auditor');
+      console.log('邀请列表', invitations.data);
+      const invitationsList = invitations.data?.Invitations || [];
       const likes = res.data?.Likes || [];
       const collects = res.data.Collects || [];
-      const mergedFavor = mergeSortedArrays(likes, collects);
-      setFavor(mergedFavor);
-      readnotice(mergedFavor);
+      // 邀请来自 /feed/auditor（按未表决实时查出来的），不是消息表数据，read 接口清不掉；
+      // 且它的 status 是 'pending'，会让 readnotice 的循环提前 break，
+      // 挡住排在它后面真正未读的赞/收藏。所以已读只对 feed 数据处理。
+      const feedFavor = [...likes, ...collects].sort((a, b) => parseDateSafely(b.PublishedAt) - parseDateSafely(a.PublishedAt));
+      readnotice(feedFavor);
+      setFavor(feedFavor);
+      // 邀请单独成栏，不再并入「赞和收藏」
+      setInvite(
+        [...invitationsList].sort((a, b) => parseDateSafely(b.PublishedAt) - parseDateSafely(a.PublishedAt))
+      );
 
       const comments = res.data?.Comments || [];
       const ats = res.data.Ats || [];
-      const mergedLetter = mergeSortedArrays(comments, ats);
+      const mergedLetter = [...comments, ...ats].sort((a, b) => parseDateSafely(b.PublishedAt) - parseDateSafely(a.PublishedAt));
       setLetter(mergedLetter);
-      if (mergedLetter[0] && mergedLetter[0].Status === '未读') {
+      if (mergedLetter[0] && mergedLetter[0].status === '未读') {
         setNotice(true);
       }
     } catch (err) {
@@ -165,13 +193,21 @@ const Index = () => {
 
   return (
     <>
-      <NavigationBarBack backgroundColor="#FFFFFF" title="账号设置" url="/pages/postHome/index" />
+      <NavigationBarBack backgroundColor="#FFFFFF" title="消息" url="/pages/postHome/index" />
       <View className="myNotification-page">
         <View className="myNotification-page-header">
           <View
+            onClick={() => handleClick('invite')}
+            className={classnames('myNotification-page-header-item', {
+              activeItem: activeItem === 'invite',
+            })}
+          >
+            邀请
+          </View>
+          <View
             onClick={() => handleClick('favor')}
             className={classnames('myNotification-page-header-item', {
-              activeItem: isActive,
+              activeItem: activeItem === 'favor',
             })}
           >
             赞和收藏
@@ -183,7 +219,7 @@ const Index = () => {
               readnotice(letter);
             }}
             className={classnames('myNotification-page-header-item', {
-              activeItem: !isActive,
+              activeItem: activeItem === 'letter',
             })}
           >
             <View>评论和@</View>
@@ -195,19 +231,21 @@ const Index = () => {
                 height: '10rpx',
                 borderRadius: '5rpx',
                 backgroundColor: '#FF4D4F',
-                right: 0,
-                top: 0,
-                marginRight: '90rpx',
-                marginTop: '40rpx',
+                right: '40rpx',
+                top: '40rpx',
               }}
             />
           </View>
         </View>
         <View className="myNotification-page-content">
-          {(showPage === 'favor' && favor.length === 0) ||
-          (showPage === 'letter' && letter.length === 0) ? (
+          {(showPage === 'invite' && invite.length === 0) ||
+            (showPage === 'favor' && favor.length === 0) ||
+            (showPage === 'letter' && letter.length === 0) ? (
             <NoticePageNull key="notice-null" />
           ) : null}
+          {showPage === 'invite' &&
+            invite.length > 0 &&
+            invite.map((item, index) => <LetterListItem key={index} {...item} />)}
           {showPage === 'favor' &&
             favor.length > 0 &&
             favor.map((item, index) => <LetterListItem key={index} {...item} />)}

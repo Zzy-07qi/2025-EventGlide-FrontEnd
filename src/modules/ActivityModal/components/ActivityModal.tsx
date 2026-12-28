@@ -72,7 +72,14 @@ const ActivityModal: React.FC<{
             showImg: state.showImg,
             type: state.labelform.type,
             holderType: state.labelform.holderType,
+            organizerUnit: state.labelform.organizerUnit,
             ifRegister: state.labelform.ifRegister,
+            detailTime: {
+              startTime: state.labelform.startTime,
+              endTime: state.labelform.endTime,
+            },
+            position: state.labelform.position,
+            address: state.labelform.address,
           }))}
           canDeleteImages={true}
           isDraftMode={true}
@@ -93,6 +100,8 @@ const ActivityModal: React.FC<{
           <ActivityFooter
             isCollect={activeItem.isCollect}
             favorNum={activeItem.collectNum}
+            isLike={activeItem.isLike}
+            likeNum={activeItem.likeNum}
             commentNum={activeItem.commentNum}
             setShowPostWindow={props.setShowPostWindow}
           />

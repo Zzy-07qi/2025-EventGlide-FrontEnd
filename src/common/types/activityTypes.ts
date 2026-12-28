@@ -35,10 +35,12 @@ export interface ActivityDetailInfo {
   title: string;
   detailTime: { startTime: string; endTime: string };
   position: string;
+  address: string;
   introduce: string;
   holderType: string;
+  organizerUnit: string;
   type: string;
-  ifRegister: boolean;
+  ifRegister: boolean | string;
   showImg: string[];
   collectNum: number;
   likeNum: number;
@@ -52,11 +54,12 @@ export interface LetterType {
   FirstPic?: string;
   Message: string;
   PublishedAt: string;
-  Status: string;
+  status: string;
   TargetId: string;
   RootType?: string;
   RootID?: string;
   Subject: string;
+  targetDeleted?: boolean;
   Userinfo: {
     Avatar: string;
     StudentID: string;

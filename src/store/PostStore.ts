@@ -7,15 +7,19 @@ interface PostStoreType {
   introduce: string;
   studentId: string;
   PostList: PostDetailInfo[];
+  selectPostList: PostDetailInfo[];
   PostIndex: number;
+  postUpdates: Record<string, Partial<PostDetailInfo>>;
   backPage: string;
   selectCommentPost: string;
   setSelectCommentPost: (bid: string) => void;
   setBackPage: (page: string) => void;
   setPostList: (PostList: PostDetailInfo[]) => void;
+  setSelectPostList: (PostList: PostDetailInfo[]) => void;
   setPostIndex: (bid: string) => void;
   setLikeNumChange: (blog: PostDetailInfo, type: number) => void;
   setCollectNumChange: (blog: PostDetailInfo, type: number) => void;
+  removePost: (id: string) => void;
   setImgUrl: (url: string[]) => void;
   setPoststudentId: (id: string) => void;
   setCommentNumChange: (blog: PostDetailInfo) => void;
@@ -28,20 +32,22 @@ const usePostStore = create<PostStoreType>((set, get) => ({
   introduce: '',
   studentId: '',
   PostList: [],
+  selectPostList: [],
+  postUpdates: {},
   PostIndex: -1,
   backPage: '',
   selectCommentPost: '',
   setSelectCommentPost: (bid) => set(() => ({ selectCommentPost: bid })),
   setBackPage: (page) => set(() => ({ backPage: page })),
   setPostList: (PostList) => set(() => ({ PostList })),
+  setSelectPostList: (PostList) => set(() => ({ selectPostList: PostList })),
   setPostIndex: (bid) => {
-    const currentPostList = get().PostList;
+    const currentPostList = get().selectPostList;
     const index = currentPostList.findIndex((b) => b.id === bid); // 找到 bid 对应的索引
     set(() => ({ PostIndex: index }));
   },
   setLikeNumChange: (blog, type) => {
-    const currentPostList = get().PostList;
-    const updatedPostList = currentPostList.map((b) => {
+    const updateFn = (b: PostDetailInfo) => {
       if (b.id === blog.id) {
         return {
           ...b,
@@ -50,12 +56,26 @@ const usePostStore = create<PostStoreType>((set, get) => ({
         };
       }
       return b;
-    });
-    set(() => ({ PostList: updatedPostList }));
+    };
+    const updatedSelectList = get().selectPostList.map(updateFn);
+    const updatedPostList = get().PostList.map(updateFn);
+    const postUpdates = { ...get().postUpdates };
+    const updatedItem = updatedSelectList.find((b) => b.id === blog.id);
+    if (updatedItem) {
+      postUpdates[blog.id] = {
+        likeNum: updatedItem.likeNum,
+        isLike: updatedItem.isLike,
+      };
+    }
+
+    set(() => ({
+      PostList: updatedPostList,
+      selectPostList: updatedSelectList,
+      postUpdates,
+    }));
   },
   setCollectNumChange: (blog, type) => {
-    const currentPostList = get().PostList;
-    const updatedPostList = currentPostList.map((b) => {
+    const updateFn = (b: PostDetailInfo) => {
       if (b.id === blog.id) {
         return {
           ...b,
@@ -64,16 +84,39 @@ const usePostStore = create<PostStoreType>((set, get) => ({
         };
       }
       return b;
-    });
-    set(() => ({ PostList: updatedPostList }));
+    };
+    const updatedSelectList = get().selectPostList.map(updateFn);
+    const updatedPostList = get().PostList.map(updateFn);
+    const postUpdates = { ...get().postUpdates };
+    const updatedItem = updatedSelectList.find((b) => b.id === blog.id);
+    if (updatedItem) {
+      postUpdates[blog.id] = {
+        collectNum: updatedItem.collectNum,
+        isCollect: updatedItem.isCollect,
+      };
+    }
+
+    set(() => ({
+      PostList: updatedPostList,
+      selectPostList: updatedSelectList,
+      postUpdates,
+    }));
+  },
+  removePost: (id) => {
+    const postUpdates = { ...get().postUpdates };
+    delete postUpdates[id];
+    set((state) => ({
+      PostList: state.PostList.filter((b) => String(b.id) !== String(id)),
+      selectPostList: state.selectPostList.filter((b) => String(b.id) !== String(id)),
+      postUpdates,
+    }));
   },
   setPoststudentId: (id) => set(() => ({ studentId: id })),
   setImgUrl: (url) => set(() => ({ showImg: url })),
   setContent: (title, description, imgUrl) =>
     set(() => ({ title, introduce: description, showImg: imgUrl })),
   setCommentNumChange: (blog) => {
-    const currentPostList = get().PostList;
-    const updatedPostList = currentPostList.map((b) => {
+    const updateFn = (b: PostDetailInfo) => {
       if (b.id === blog.id) {
         return {
           ...b,
@@ -81,8 +124,22 @@ const usePostStore = create<PostStoreType>((set, get) => ({
         };
       }
       return b;
-    });
-    set(() => ({ PostList: updatedPostList }));
+    };
+    const updatedSelectList = get().selectPostList.map(updateFn);
+    const updatedPostList = get().PostList.map(updateFn);
+    const postUpdates = { ...get().postUpdates };
+    const updatedItem = updatedSelectList.find((b) => b.id === blog.id);
+    if (updatedItem) {
+      postUpdates[blog.id] = {
+        commentNum: updatedItem.commentNum,
+      };
+    }
+
+    set(() => ({
+      PostList: updatedPostList,
+      selectPostList: updatedSelectList,
+      postUpdates,
+    }));
   },
 }));
 
